@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Notebow — Aesthetic Store</title>
+<style>
+  :root{
+    --pink:#ff8cc6;--hot:#d63384;--muted:#7b6a75;--card:#fff;
+    --bg:#fff6fb; --radius:14px; --shadow:0 8px 30px rgba(214,51,132,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;color:#322; background:linear-gradient(180deg,#fff6fb 0%,#fff 60%);}
+  header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.9);backdrop-filter:blur(6px);border-bottom:1px solid #ffeaf4}
+  .nav{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand img{width:46px;height:46px;border-radius:999px;object-fit:cover;border:3px solid #ffd8ea}
+  .brand h1{margin:0;font-size:20px;color:var(--hot);letter-spacing:.6px}
+  .nav-center{margin-left:16px}
+  .nav-center ul{display:flex;gap:18px;list-style:none;padding:0;margin:0;align-items:center}
+  .nav-center a{font-weight:600;color:#2f2f2f;text-decoration:none;padding:8px 6px;border-radius:8px}
+  .nav-center a:hover{background:#fff0f6;color:var(--hot)}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .location-input{padding:8px 10px;border-radius:12px;border:1px solid #ffdfe9;background:white}
+  .btn{background:var(--pink);color:white;border:none;padding:8px 12px;border-radius:12px;font-weight:700;cursor:pointer}
+  .cart-toggle{position:relative}
+  .badge{position:absolute;top:-6px;right:-6px;background:#ff2e7a;color:#fff;width:20px;height:20px;border-radius:999px;display:grid;place-items:center;font-size:12px}
+
+  main{max-width:1200px;margin:20px auto;padding:10px}
+  .hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+  .hero .left{flex:1;min-width:260px}
+  .hero h2{font-size:44px;margin:6px 0;color:var(--hot);line-height:1}
+  .hero p{margin:8px 0;color:var(--muted)}
+  .small-note{background:#fff;border-radius:12px;padding:10px;border:1px solid #ffe7f3;box-shadow:var(--shadow);}
+
+  /* A horizontal carousel row like ecom screenshot */
+  .row-wrap{margin:18px 0}
+  .row-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .row-title h3{margin:0;color:#432a3c}
+  .row{display:flex;gap:12px;overflow:auto;padding-bottom:6px;scroll-behavior:smooth}
+  .product-card{
+    min-width:220px;max-width:220px;background:var(--card);border-radius:12px;border:1px solid #ffe7f3;
+    box-shadow:0 6px 18px rgba(0,0,0,.06);padding:10px;display:flex;flex-direction:column;gap:8px;
+  }
+  .product-card img{width:100%;height:160px;object-fit:cover;border-radius:10px;background:linear-gradient(180deg,#fff0f6,#fff)}
+  .title{font-weight:700;font-size:14px;line-height:1.1;height:40px;overflow:hidden}
+  .meta{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .prices{display:flex;flex-direction:column;align-items:flex-start}
+  .price{font-weight:800;color:var(--hot);font-size:16px}
+  .old{font-size:12px;color:#9b7a89;text-decoration:line-through}
+  .badge-discount{background:#fff2f8;color:var(--hot);padding:4px 8px;border-radius:999px;border:1px solid #ffd1e5;font-weight:700;font-size:12px}
+  .row-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .rating{display:flex;align-items:center;gap:4px;color:#ffb400;font-size:13px}
+  .sold{font-size:12px;color:#7f6b73}
+  .cart-icon{background:#fff;border:1px solid #ffdfe9;border-radius:999px;padding:8px;cursor:pointer}
+  .small-ghost{background:white;border:1px solid #ffdfe9;padding:6px;border-radius:8px;cursor:pointer}
+  .section-more{display:flex;gap:8px;align-items:center}
+
+  /* cart drawer */
+  .drawer{position:fixed;right:0;top:0;width:380px;height:100vh;background:#fff;border-left:1px solid #ffe7f3;transform:translateX(100%);transition:transform .28s;z-index:120;display:flex;flex-direction:column}
+  .drawer.open{transform:translateX(0)}
+  .drawer header{padding:16px;border-bottom:1px solid #ffe7f3;font-weight:800}
+  .cart-list{padding:12px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+  .cart-item{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;border:1px solid #ffe7f3;padding:8px;border-radius:10px;background:#fff}
+  .cart-item img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+  .cart-footer{padding:12px;border-top:1px solid #ffe7f3}
+  .row-qty{display:flex;align-items:center;gap:6px}
+  .qty-btn{width:28px;height:28px;border-radius:8px;border:1px solid #ffdfe9;background:white;cursor:pointer}
+
+  /* responsive */
+  @media (max-width:700px){
+    .product-card{min-width:180px;max-width:180px}
+    .product-card img{height:140px}
+    .drawer{width:95vw}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand">
+      <img id="logoImg" src="images/logo.png" alt="Notebow logo" onerror="this.style.visibility='hidden'">
+      <h1>Notebow</h1>
+    </div>
+
+    <div class="nav-center">
+      <ul style="display:flex;gap:14px;align-items:center">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#jewellery">Jewellery</a></li>
+        <li><a href="#stationery">Stationery</a></li>
+        <li><a href="#roomdecor">Room Decor</a></li>
+        <li><a href="#deskdecor">Desk Decor</a></li>
+        <li><a href="#kitchenware">Kitchenware</a></li>
+        <li><a href="#more">More ▾</a></li>
+      </ul>
+    </div>
+
+    <div class="nav-right">
+      <input id="loc" class="location-input" placeholder="Enter location" />
+      <button class="small-ghost" onclick="openLogin()">Login</button>
+      <div class="cart-toggle">
+        <button class="btn" onclick="toggleCart()">
+          🛒 Cart
+        </button>
+        <div id="cartBadge" class="badge" style="display:none">0</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="home">
+  <section class="hero">
+    <div class="left">
+      <h2>Notebow</h2>
+      <p>Life is too short to use boring stationery. Notebow brings cozy, pastel & bow-themed aesthetic pieces — jewellery, stationery, decor and more.</p>
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <div class="small-note">Free delivery on first order • Standard ₹50 • Fast ₹99</div>
+        <div class="small-note">Created by Ayana, Fatima Faizal</div>
+      </div>
+      <div style="margin-top:12px;color:var(--muted)">Instagram: <strong>@Notebow.in</strong></div>
+    </div>
+    <div class="right small-note" style="min-width:260px">
+      <strong>Quick Links</strong>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+        <button class="small-ghost" onclick="scrollTo('#jewellery')">Shop Jewellery</button>
+        <button class="small-ghost" onclick="scrollTo('#stationery')">Shop Stationery</button>
+        <button class="small-ghost" onclick="scrollTo('#roomdecor')">Room Decor</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Jewellery row -->
+  <div class="row-wrap" id="jewellery">
+    <div class="row-title">
+      <h3>💍 Jewellery</h3>
+      <div class="section-more">
+        <button class="small-ghost" onclick="scrollRowLeft('row-jew')">◀</button>
+        <button class="small-ghost" onclick="scrollRowRight('row-jew')">▶</button>
+      </div>
+    </div>
+    <div class="row" id="row-jew">
+      <!-- product cards (use your uploaded filenames here) -->
+      <div class="product-card" data-id="j1" data-name="3 pc Elegant Sweet Cherry Blossom Bracelet" data-price="222">
+        <img src="images/8424b571-0cbf-47d8-b0e0-55ad75a24c4a.png" alt="">
+        <div class="title">3 pc Elegant Sweet Cherry Blossom Bracelet For Women Pink Peach Flower Metal Chain Bracelets</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices">
+            <div class="price">₹222</div><div class="old">₹399</div>
+          </div>
+          <div class="badge-discount">-44%</div>
+        </div>
+        <div class="row-foot">
+          <div class="rating">★ 4.8</div>
+          <div class="sold">74 sold</div>
+          <button class="cart-icon" onclick="addToCartFromCard('j1')">🛒</button>
+        </div>
+      </div>
+
+      <div class="product-card" data-id="j2" data-name="6pc Popular Colorful Glass Beads Bracelet" data-price="190">
+        <img src="images/f37c7a6e-7569-41c8-9f40-d7bc7825a4cc.png" alt="">
+        <div class="title">6pc Popular Colorful Glass Beads Bracelet</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹190</div><div class="old">₹299</div></div>
+          <div class="badge-discount">-36%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.7</div><div class="sold">5.4K sold</div><button class="cart-icon" onclick="addToCartFromCard('j2')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="j3" data-name="Beaded Bracelet Sanrio" data-price="319">
+        <img src="images/c96b8311-6223-46c2-921d-92cea87ed10f.png" alt="">
+        <div class="title">Beaded Bracelet Sanrio</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹319</div><div class="old">₹449</div></div>
+          <div class="badge-discount">-29%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">461 sold</div><button class="cart-icon" onclick="addToCartFromCard('j3')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="j4" data-name="2 Pcs Y2K Pink Beaded Silver Matching Bracelet" data-price="450">
+        <img src="images/3dba78d7-1e92-4aac-b20d-69a859507415.png" alt="">
+        <div class="title">2 Pcs Y2K Pink Beaded Silver Matching Bracelet</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹450</div><div class="old">₹699</div></div>
+          <div class="badge-discount">-36%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.7</div><div class="sold">1.2K sold</div><button class="cart-icon" onclick="addToCartFromCard('j4')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="j5" data-name="5 Pc Beaded Necklace Set With Butterfly/Heart/Flower Pendant" data-price="159">
+        <img src="images/e459c1c1-232e-49cb-ae5c-b59ee9b9562a.png" alt="">
+        <div class="title">5 Pc Beaded Necklace Set With Butterfly/Heart/Flower Pendant</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹159</div><div class="old">₹299</div></div>
+          <div class="badge-discount">-47%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.5</div><div class="sold">8.9K sold</div><button class="cart-icon" onclick="addToCartFromCard('j5')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="j6" data-name="6 Pc Y2K Multi-Style Bow Pendant Necklace Set" data-price="254">
+        <img src="images/675bed8f-cbc4-4dff-86d7-f2c934016f50.png" alt="">
+        <div class="title">6 Pc Y2K Exquisite Multi-Style Tulip Pink Heart Rhinestone Bow Pendant Necklace Set</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹254</div><div class="old">₹399</div></div>
+          <div class="badge-discount">-36%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">3.9K sold</div><button class="cart-icon" onclick="addToCartFromCard('j6')">🛒</button></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Stationery row -->
+  <div class="row-wrap" id="stationery">
+    <div class="row-title">
+      <h3>📒 Stationery</h3>
+      <div class="section-more">
+        <button class="small-ghost" onclick="scrollRowLeft('row-stat')">◀</button>
+        <button class="small-ghost" onclick="scrollRowRight('row-stat')">▶</button>
+      </div>
+    </div>
+    <div class="row" id="row-stat">
+      <div class="product-card" data-id="s1" data-name="5pcs Floral Retractable Gel Pens" data-price="222">
+        <img src="images/f972fda8-9ac8-44b8-b92b-2a36eb37fc87.png" alt="">
+        <div class="title">5pcs Floral Retractable Gel Pens (0.5mm)</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹222</div><div class="old">₹349</div></div>
+          <div class="badge-discount">-36%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.7</div><div class="sold">1.2K sold</div><button class="cart-icon" onclick="addToCartFromCard('s1')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="s2" data-name="Cute Learning Stationery Set" data-price="349">
+        <img src="images/fa9814a2-2feb-430b-9abe-3432b6c7809e.png" alt="">
+        <div class="title">Cute Learning Stationery Set (kit)</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹349</div><div class="old">₹499</div></div>
+          <div class="badge-discount">-30%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">365 sold</div><button class="cart-icon" onclick="addToCartFromCard('s2')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="s3" data-name="Vintage Watercolor Spiral Notebooks (4pc)" data-price="985">
+        <img src="images/5dbe10bb-f1cb-4010-87dc-5ec797ab3d3f.png" alt="">
+        <div class="title">4pc Vintage Watercolor Spiral Notebooks - A5</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹985</div><div class="old">₹1299</div></div>
+          <div class="badge-discount">-24%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.8</div><div class="sold">220 sold</div><button class="cart-icon" onclick="addToCartFromCard('s3')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="s4" data-name="6 Color Highlighter Set" data-price="191">
+        <img src="images/91d49f6c-05f3-4def-908c-b0035495fc03.png" alt="">
+        <div class="title">6 Color Highlighter Set - Fruit Patterns</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹191</div><div class="old">₹259</div></div>
+          <div class="badge-discount">-26%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.5</div><div class="sold">900 sold</div><button class="cart-icon" onclick="addToCartFromCard('s4')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="s5" data-name="5-Pack Correction Tape" data-price="445">
+        <img src="images/dc082ba4-376f-4dd3-a400-f0109a0ec580.png" alt="">
+        <div class="title">5-Pack Colorful Large Capacity Correction Tape</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹445</div><div class="old">₹599</div></div>
+          <div class="badge-discount">-26%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">540 sold</div><button class="cart-icon" onclick="addToCartFromCard('s5')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="s6" data-name="Manual Pencil Sharpener" data-price="254">
+        <img src="images/624d4a5f-558c-495d-99fc-64bac7d34d20.png" alt="">
+        <div class="title">Manual Pencil Sharpener - Hand-Cranked</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹254</div><div class="old">₹349</div></div>
+          <div class="badge-discount">-27%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.5</div><div class="sold">310 sold</div><button class="cart-icon" onclick="addToCartFromCard('s6')">🛒</button></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Desk decor row -->
+  <div class="row-wrap" id="deskdecor">
+    <div class="row-title">
+      <h3>🖥️ Desk Decor</h3>
+      <div class="section-more">
+        <button class="small-ghost" onclick="scrollRowLeft('row-desk')">◀</button>
+        <button class="small-ghost" onclick="scrollRowRight('row-desk')">▶</button>
+      </div>
+    </div>
+    <div class="row" id="row-desk">
+
+      <div class="product-card" data-id="d1" data-name="Cloud LED Tulip Lamp" data-price="350">
+        <img src="images/dc9c49c6-c4d7-4cf8-9326-feed0f8dfad9.png" alt="">
+        <div class="title">Cloud LED Tulip Lamp with Mirror</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹350</div><div class="old">₹499</div></div><div class="badge-discount">-30%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.7</div><div class="sold">420 sold</div><button class="cart-icon" onclick="addToCartFromCard('d1')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="d2" data-name="White 2-Tier Drawer Desk Organizer" data-price="460">
+        <img src="images/c877c56d-35ce-4ef7-99b2-90e8a745e02b.png" alt="">
+        <div class="title">White 2-Tier Drawer Desk Organizer with Rabbit Handle</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹460</div><div class="old">₹699</div></div><div class="badge-discount">-34%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">820 sold</div><button class="cart-icon" onclick="addToCartFromCard('d2')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="d3" data-name="Cute Cartoon LED Table Lamp" data-price="222">
+        <img src="images/7f0079c0-f449-4b5e-b8a1-9d8bb6dd9806.png" alt="">
+        <div class="title">Cute Cartoon LED Table Lamp (battery)</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹222</div><div class="old">₹349</div></div><div class="badge-discount">-36%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.4</div><div class="sold">1.1K sold</div><button class="cart-icon" onclick="addToCartFromCard('d3')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="d4" data-name="Mini Crystal Ball Night Light" data-price="477">
+        <img src="images/2c2389fd-e98f-4894-a08d-f4b322646415.png" alt="">
+        <div class="title">Mini 3D Crystal Ball Night Light - Saturn</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹477</div><div class="old">₹699</div></div><div class="badge-discount">-31%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.8</div><div class="sold">540 sold</div><button class="cart-icon" onclick="addToCartFromCard('d4')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="d5" data-name="Floral Vanity Mirror" data-price="159">
+        <img src="images/58969736-2121-434e-866c-260ffccb2323.png" alt="">
+        <div class="title">Floral Mirror Vanity Desk with Adjustable Stand</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹159</div><div class="old">₹249</div></div><div class="badge-discount">-36%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.1</div><div class="sold">240 sold</div><button class="cart-icon" onclick="addToCartFromCard('d5')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="d6" data-name="Modern Iron Wall Art Organizer" data-price="668">
+        <img src="images/5038c340-a739-4895-a9ec-a06d7cd2e215.png" alt="">
+        <div class="title">Modern Iron Wall Art & Storage Organizer</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹668</div><div class="old">₹999</div></div><div class="badge-discount">-33%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.5</div><div class="sold">76 sold</div><button class="cart-icon" onclick="addToCartFromCard('d6')">🛒</button></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Room decor row -->
+  <div class="row-wrap" id="roomdecor">
+    <div class="row-title">
+      <h3>🪞 Room Decor</h3>
+      <div class="section-more">
+        <button class="small-ghost" onclick="scrollRowLeft('row-room')">◀</button>
+        <button class="small-ghost" onclick="scrollRowRight('row-room')">▶</button>
+      </div>
+    </div>
+    <div class="row" id="row-room">
+
+      <div class="product-card" data-id="r1" data-name="Floral Double-Layer Storage Shelf" data-price="1999">
+        <img src="images/d9a2a60f-7286-4545-af77-6dfde11b2ef6.png" alt="">
+        <div class="title">Floral-Inspired Double-Layer Storage Shelf</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹1999</div><div class="old">₹2799</div></div><div class="badge-discount">-29%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.7</div><div class="sold">110 sold</div><button class="cart-icon" onclick="addToCartFromCard('r1')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="r2" data-name="Chic Pink Sunflower Wall Mirror" data-price="637">
+        <img src="images/bf43037e-bef8-4736-95f0-b31f5251773a.png" alt="">
+        <div class="title">Chic Pink Sunflower Wall Mirror - HD Acrylic Lens</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹637</div><div class="old">₹899</div></div><div class="badge-discount">-29%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">210 sold</div><button class="cart-icon" onclick="addToCartFromCard('r2')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="r3" data-name="Frameless Positive Affirmation Posters (3pc)" data-price="477">
+        <img src="images/8f64f733-d12a-4011-abc7-3c5d1ac4c062.png" alt="">
+        <div class="title">3pcs Frameless Positive Affirmation Posters - Girl Power</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹477</div><div class="old">₹699</div></div><div class="badge-discount">-31%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.5</div><div class="sold">138 sold</div><button class="cart-icon" onclick="addToCartFromCard('r3')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="r4" data-name="Contemporary Plush Pillow Cushion" data-price="2324">
+        <img src="images/fa2f7f22-5ee0-4d7e-b994-aaad2a4aa355.png" alt="">
+        <div class="title">Contemporary Plush Pillow Cushion - Beige & Pink</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹2324</div><div class="old">₹2999</div></div><div class="badge-discount">-22%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.8</div><div class="sold">82 sold</div><button class="cart-icon" onclick="addToCartFromCard('r4')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="r5" data-name="2pcs Sunflower Chair Cushion" data-price="1080">
+        <img src="images/e99d928c-ccaa-420e-9cb7-3edc85f49e0f.png" alt="">
+        <div class="title">2pcs Sunflower Flower Chair Cushion</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹1080</div><div class="old">₹1499</div></div><div class="badge-discount">-28%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">64 sold</div><button class="cart-icon" onclick="addToCartFromCard('r5')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="r6" data-name="Boho Hanging Photo Frame with Clips" data-price="445">
+        <img src="images/3836f916-d84b-4f1e-8629-e7cbfb7049b8.png" alt="">
+        <div class="title">Boho Chic Hanging Photo Frame with 18 Clips</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹445</div><div class="old">₹599</div></div><div class="badge-discount">-25%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.4</div><div class="sold">88 sold</div><button class="cart-icon" onclick="addToCartFromCard('r6')">🛒</button></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Kitchenware row -->
+  <div class="row-wrap" id="kitchenware">
+    <div class="row-title">
+      <h3>🍴 Kitchenware</h3>
+      <div class="section-more">
+        <button class="small-ghost" onclick="scrollRowLeft('row-kit')">◀</button>
+        <button class="small-ghost" onclick="scrollRowRight('row-kit')">▶</button>
+      </div>
+    </div>
+    <div class="row" id="row-kit">
+      <div class="product-card" data-id="k1" data-name="4pcs Heat-Resistant Mats" data-price="349">
+        <img src="images/Screenshot 2025-09-07 132247.png" alt="">
+        <div class="title">4pcs 7-inch Heat-Resistant Mats (2 color sets)</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹349</div><div class="old">₹499</div></div><div class="badge-discount">-30%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.5</div><div class="sold">210 sold</div><button class="cart-icon" onclick="addToCartFromCard('k1')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="k2" data-name="9pcs Sealed Spice Container Set" data-price="604">
+        <img src="images/Screenshot 2025-09-07 132247 (1).png" alt="">
+        <div class="title">9pcs Stackable Sealed Spice Container Set</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹604</div><div class="old">₹799</div></div><div class="badge-discount">-24%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">180 sold</div><button class="cart-icon" onclick="addToCartFromCard('k2')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="k3" data-name="6pcs Food Storage Containers" data-price="637">
+        <img src="images/31f07e0e-6640-4449-9260-2ad651c9c664.png" alt="">
+        <div class="title">Awaoko 6pcs Stackable Food Storage Containers</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹637</div><div class="old">₹899</div></div><div class="badge-discount">-29%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">320 sold</div><button class="cart-icon" onclick="addToCartFromCard('k3')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="k4" data-name="Wall-Mounted Utensil Rack" data-price="540">
+        <img src="images/Screenshot 2025-09-07 132947.png" alt="">
+        <div class="title">Wall-Mounted Kitchen Utensil Rack - No Drilling</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹540</div><div class="old">₹799</div></div><div class="badge-discount">-32%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">142 sold</div><button class="cart-icon" onclick="addToCartFromCard('k4')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="k5" data-name="Multi-Functional Washing Basket Basin" data-price="191">
+        <img src="images/4477bedc-68e6-40ab-97c5-cd2c46899611.png" alt="">
+        <div class="title">Multi-Functional Kitchen Washing Basket Basin</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹191</div><div class="old">₹249</div></div><div class="badge-discount">-23%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.1</div><div class="sold">98 sold</div><button class="cart-icon" onclick="addToCartFromCard('k5')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="k6" data-name="Multi-Tier Dish Rack" data-price="1305">
+        <img src="images/f2d73e75-d4a0-4abe-a606-13f851e3da07.png" alt="">
+        <div class="title">Multi-Tier Large Capacity Dish Rack - black/beige</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹1305</div><div class="old">₹1799</div></div><div class="badge-discount">-27%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">420 sold</div><button class="cart-icon" onclick="addToCartFromCard('k6')">🛒</button></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- More / All Aesthetic -->
+  <div class="row-wrap" id="more">
+    <div class="row-title">
+      <h3>✨ All Aesthetic (Extras)</h3>
+      <div class="section-more">
+        <button class="small-ghost" onclick="scrollRowLeft('row-all')">◀</button>
+        <button class="small-ghost" onclick="scrollRowRight('row-all')">▶</button>
+      </div>
+    </div>
+    <div class="row" id="row-all">
+      <div class="product-card" data-id="a1" data-name="Cloud-Shaped Tissue Box" data-price="470">
+        <img src="images/89106840-1172-41d3-a075-bfcbc23802a3.png" alt="">
+        <div class="title">Cloud-Shaped Glossy Plastic Tissue Box</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹470</div><div class="old">₹699</div></div><div class="badge-discount">-33%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.6</div><div class="sold">150 sold</div><button class="cart-icon" onclick="addToCartFromCard('a1')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="a2" data-name="Y2K Crochet Tote" data-price="637">
+        <img src="images/cd2b35ba-afdc-4c60-a5f2-88f48ddcc39f.png" alt="">
+        <div class="title">Y2K Style Large Floral Pattern Handbag (Crochet)</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹637</div><div class="old">₹899</div></div><div class="badge-discount">-29%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.5</div><div class="sold">210 sold</div><button class="cart-icon" onclick="addToCartFromCard('a2')">🛒</button></div>
+      </div>
+
+      <div class="product-card" data-id="a3" data-name="10 Tulips + Vase" data-price="600">
+        <img src="images/5e200c64-252a-47d1-9e88-d6de1d1f5f0b.png" alt="">
+        <div class="title">10pcs White Tulips + Creative Spiral White Vase</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="prices"><div class="price">₹600</div><div class="old">₹849</div></div><div class="badge-discount">-29%</div>
+        </div>
+        <div class="row-foot"><div class="rating">★ 4.7</div><div class="sold">320 sold</div><button class="cart-icon" onclick="addToCartFromCard('a3')">🛒</button></div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- Cart drawer -->
+<div id="cartDrawer" class="drawer" aria-hidden="true">
+  <header>
+    Your Cart
+    <button style="float:right;background:transparent;border:none;font-weight:800;cursor:pointer" onclick="toggleCart()">✕</button>
+  </header>
+  <div id="cartList" class="cart-list"></div>
+  <div class="cart-footer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div><strong>Total</strong></div>
+      <div id="cartTotal">₹0</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="flex:1" onclick="checkout()">Checkout</button>
+      <button class="small-ghost" style="flex:1" onclick="clearCart()">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- Login Modal (simple, simulated OTP) -->
+<div id="loginModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150;align-items:center;justify-content:center;">
+  <div style="background:white;padding:18px;border-radius:12px;width:320px;box-shadow:0 12px 30px rgba(0,0,0,.2)">
+    <h3 style="margin:4px 0 8px">Login</h3>
+    <input id="loginEmail" placeholder="Email" style="width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px">
+    <input id="loginPassword" placeholder="Password" type="password" style="width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px">
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="sendOTP()">Send OTP</button>
+      <button class="small-ghost" onclick="closeLogin()">Cancel</button>
+    </div>
+    <div id="otpBox" style="display:none;margin-top:10px">
+      <input id="otpInput" placeholder="Enter OTP" style="width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px">
+      <button class="btn" onclick="verifyLoginOTP()">Verify OTP</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* --- utility: scroll rows --- */
+  function scrollRowRight(id){ const el=document.getElementById(id); el.scrollBy({left:260,behavior:'smooth'}) }
+  function scrollRowLeft(id){ const el=document.getElementById(id); el.scrollBy({left:-260,behavior:'smooth'}) }
+  function scrollTo(sel){ location.hash = sel; }
+
+  /* --- cart logic --- */
+  let cart = {}; // id -> {id,name,price,qty,img}
+  function addToCartFromCard(id){
+    const card = document.querySelector(`[data-id="${id}"]`);
+    if(!card) return;
+    const name = card.dataset.name;
+    const price = Number(card.dataset.price);
+    const img = card.querySelector('img')?.src || '';
+    addToCart({id,name,price,img});
+  }
+  function addToCart(item){
+    if(cart[item.id]) cart[item.id].qty += 1;
+    else cart[item.id] = {...item, qty:1};
+    renderCart();
+    openCart();
+  }
+  function renderCart(){
+    const list = document.getElementById('cartList');
+    list.innerHTML = '';
+    let total = 0; let count = 0;
+    for(const id in cart){
+      const it = cart[id];
+      total += it.price * it.qty;
+      count += it.qty;
+      const div = document.createElement('div');
+      div.className = 'cart-item';
+      div.innerHTML = `
+        <img src="${it.img}" alt="">
+        <div>
+          <div style="font-weight:700">${it.name}</div>
+          <div style="color:#7b6a75;font-size:13px">₹${it.price} x ${it.qty}</div>
+          <div class="row-qty" style="margin-top:6px">
+            <button class="qty-btn" onclick="changeQty('${id}', -1)">-</button>
+            <div style="min-width:26px;text-align:center">${it.qty}</div>
+            <button class="qty-btn" onclick="changeQty('${id}', 1)">+</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <div style="font-weight:800">₹${it.price * it.qty}</div>
+          <button class="small-ghost" onclick="removeFromCart('${id}')">Remove</button>
+        </div>
+      `;
+      list.appendChild(div);
+    }
+    document.getElementById('cartTotal').innerText = `₹${total}`;
+    const badge = document.getElementById('cartBadge');
+    if(count>0){ badge.style.display='grid'; badge.innerText = count; } else badge.style.display='none';
+  }
+  function changeQty(id, delta){
+    if(!cart[id]) return;
+    cart[id].qty += delta;
+    if(cart[id].qty <= 0) delete cart[id];
+    renderCart();
+  }
+  function removeFromCart(id){ delete cart[id]; renderCart(); }
+  function clearCart(){ cart = {}; renderCart(); }
+  function checkout(){
+    if(Object.keys(cart).length===0){ alert("Your cart is empty"); return; }
+    alert("Checkout simulated — total: " + document.getElementById('cartTotal').innerText);
+    clearCart();
+    toggleCart();
+  }
+  function toggleCart(){ document.getElementById('cartDrawer').classList.toggle('open') }
+  function openCart(){ document.getElementById('cartDrawer').classList.add('open') }
+
+  /* --- login/OTP simulation --- */
+  let generatedOTP = null;
+  function openLogin(){ document.getElementById('loginModal').style.display='flex' }
+  function closeLogin(){ document.getElementById('loginModal').style.display='none'; document.getElementById('otpBox').style.display='none' }
+  function sendOTP(){
+    const email = document.getElementById('loginEmail').value.trim();
+    if(!email){ alert('Enter email'); return; }
+    generatedOTP = Math.floor(1000 + Math.random()*9000);
+    alert('Simulated: Sending OTP to ' + email + '\\nOTP: ' + generatedOTP);
+    document.getElementById('otpBox').style.display='block';
+  }
+  function verifyLoginOTP(){
+    const v = document.getElementById('otpInput').value.trim();
+    if(v==generatedOTP){ alert('Login successful!'); closeLogin(); }
+    else alert('Wrong OTP');
+  }
+
+  /* small helpers to support opening/closing */
+  function addDemoToCart(){ /* optional */ }
+
+  // ensure cart shows 0 initially
+  renderCart();
+</script>
+
+</body>
+</html>
